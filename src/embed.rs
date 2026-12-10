@@ -44,7 +44,7 @@ pub struct Options {
     /// Rift's config file; `None` for `~/.config/rift/config.toml` (or defaults).
     pub config: Option<PathBuf>,
     /// Start with every space unmanaged: Rift watches but moves nothing until
-    /// `toggle_spaces_activated`.
+    /// `toggle_spaces_activated`. Overrides the config file's setting.
     pub default_disable: bool,
     /// Rift's menu bar item.
     pub menu_bar: bool,
@@ -130,7 +130,8 @@ Desktop & Dock"
         let issues: Vec<String> = issues.into_iter().map(|i| i.to_string()).collect();
         return Err(format!("invalid {}: {}", config_path.display(), issues.join("; ")));
     }
-    config.settings.default_disable |= opts.default_disable;
+    // The host decides (Rift's own default leaves new spaces unmanaged).
+    config.settings.default_disable = opts.default_disable;
     let startup_commands = config.settings.run_on_start.clone();
 
     let (broadcast_tx, broadcast_rx) = crate::actor::channel();
