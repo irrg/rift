@@ -3,6 +3,7 @@
 
 pub mod actor;
 pub mod common;
+pub mod embed;
 pub mod ipc;
 pub mod layout_engine;
 pub mod model;

@@ -24,7 +24,7 @@ const AX_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const AX_POLL_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[inline]
-fn ax_is_trusted() -> bool {
+pub fn ax_is_trusted() -> bool {
     unsafe {
         autoreleasepool(|_| {
             let keys: [*mut AnyObject; 1] = [kAXTrustedCheckOptionPrompt as *mut AnyObject];
@@ -42,7 +42,7 @@ fn ax_is_trusted() -> bool {
 }
 
 #[allow(unsafe_op_in_unsafe_fn)]
-unsafe fn prompt_ax_trust_dialog() {
+pub unsafe fn prompt_ax_trust_dialog() {
     autoreleasepool(|_| {
         let keys: [*mut AnyObject; 1] = [kAXTrustedCheckOptionPrompt as *mut AnyObject];
         let vals: [*mut AnyObject; 1] = [kCFBooleanTrue as *mut AnyObject];

@@ -59,6 +59,21 @@ impl Executor {
         }
     }
 
+    /// Starts `task` on the main thread without running a loop: whoever already
+    /// owns the main loop (a host app, such as a GPUI app) pumps it. The task's
+    /// wakeups are a run-loop source, so they work under any AppKit loop.
+    /// Finishing the task never stops the host's loop.
+    pub fn spawn_main(_mtm: MainThreadMarker, task: impl Future<Output = ()> + 'static) {
+        let task: Pin<Box<dyn Future<Output = ()> + 'static>> = Box::pin(task);
+        HANDLE.with(move |handle| {
+            let mut state = handle.0.borrow_mut();
+            assert!(state.main_task.is_none(), "rift's main task is already running");
+            state.embedded = true;
+            state.main_task.replace(task);
+            state.process_tasks();
+        });
+    }
+
     fn run_with_loop_fn(
         task: impl Future<Output = ()> + 'static,
         loop_fn: impl Fn(),
@@ -113,6 +128,7 @@ impl Handle {
             let state = State {
                 wakeup: Arc::new(WakerImpl(WakeLatch::default(), wakeup)),
                 main_task: None,
+                embedded: false,
             };
             RefCell::new(state)
         }))
@@ -122,6 +138,8 @@ impl Handle {
 struct State {
     wakeup: Arc<WakerImpl>,
     main_task: Option<Pin<Box<dyn Future<Output = ()> + 'static>>>,
+    /// Started by spawn_main: the loop belongs to the host.
+    embedded: bool,
 }
 
 impl State {
@@ -134,6 +152,9 @@ impl State {
         let Some(task) = self.main_task.as_mut() else { return };
         if objc2::rc::autoreleasepool(|_| task.as_mut().poll(&mut context)) == Poll::Ready(()) {
             self.main_task.take();
+            if self.embedded {
+                return;
+            }
             if let Some(rl) = CFRunLoop::current() {
                 rl.stop();
             }
