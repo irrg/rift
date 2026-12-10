@@ -191,7 +191,7 @@ Desktop & Dock"
         .then(|| crate::actor::mission_control::channel_if_enabled(&config.settings.ui.mission_control))
         .flatten();
     let mc_tx = mc_channel.as_ref().map(|(tx, _)| tx.clone());
-    let (_mc_native_tx, mc_native_rx) = crate::actor::channel();
+    let (mc_native_tx, mc_native_rx) = crate::actor::channel();
     let (wm_controller, wm_controller_sender) = WmController::new(
         wm_config,
         config_tx.clone(),
@@ -303,5 +303,18 @@ Desktop & Dock"
             supervise("process_actor", process_actor.run()),
         );
     });
+    // bin/rift.rs keeps these alive by never returning from main; actors exit
+    // when their channel's last sender goes.
+    std::mem::forget((
+        mc_native_tx,
+        menu_tx,
+        stack_line_tx,
+        input_tx,
+        wnd_tx,
+        broadcast_tx,
+        config_tx,
+        reactor,
+        wm_controller_sender,
+    ));
     Ok(())
 }
