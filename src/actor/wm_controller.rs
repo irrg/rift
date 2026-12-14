@@ -390,26 +390,7 @@ impl WmController {
                         continue;
                     }
                     let info = AppInfo::from(&*app);
-                    self.consider_app(app.pid(), app, info, AppDiscoverySource::Process, Some(deadline));
-                }
-                // Some processes own visible windows but are missing from the
-                // list above or report a pid of -1 there (Discord's launcher
-                // starts the real app from Application Support). Their
-                // windows still carry the real pid.
-                let mut seen = std::collections::HashSet::new();
-                let ids = crate::sys::window_server::stacking_order();
-                for window in crate::sys::window_server::get_windows(&ids) {
-                    if window.layer != 0
-                        || !crate::sys::window_server::window_is_ordered_in(window.id)
-                        || !seen.insert(window.pid)
-                        || self.apps.0.contains_key(&window.pid)
-                    {
-                        continue;
-                    }
-                    if let Some(app) = NSRunningApplication::with_process_id(window.pid) {
-                        let info = AppInfo::from(&*app);
-                        self.consider_app(window.pid, app, info, AppDiscoverySource::WindowServer, None);
-                    }
+                    self.consider_app(app, info, AppDiscoverySource::Process, Some(deadline));
                 }
             }
             AppLaunch(pid, info, source) => {
@@ -435,7 +416,7 @@ impl WmController {
                 }) = self.take_pending(pid, observation)
                 {
                     drop((_ready, _exit));
-                    self.consider_app(pid, app, info, source, Some(deadline));
+                    self.consider_app(app, info, source, Some(deadline));
                 }
             }
             PendingAppExited(pid, observation) | PendingAppExpired(pid, observation) => {
@@ -587,7 +568,7 @@ impl WmController {
             return;
         };
         let info = AppInfo::from(&*running_app);
-        self.consider_app(pid, running_app, info, AppDiscoverySource::Process, None);
+        self.consider_app(running_app, info, AppDiscoverySource::Process, None);
     }
 
     fn new_app(
@@ -601,21 +582,17 @@ impl WmController {
             debug!(?pid, "Failed to resolve NSRunningApplication for new app");
             return;
         };
-        self.consider_app(pid, running_app, info, source, launch_deadline);
+        self.consider_app(running_app, info, source, launch_deadline);
     }
 
-    /// `pid` is the caller's: an app object can report -1 for a live process.
-    /// Discord's launcher (/Applications/Discord.app starting the real app in
-    /// ~/Library/Application Support/discord) leaves the real process's
-    /// NSRunningApplication with processIdentifier -1, so it was never managed.
     fn consider_app(
         &mut self,
-        pid: pid_t,
         running_app: Retained<NSRunningApplication>,
         info: AppInfo,
         mut source: AppDiscoverySource,
         mut launch_deadline: Option<Instant>,
     ) {
+        let pid = running_app.pid();
         // Leave Rift's own UI to AppKit; managing it through AX causes focus feedback loops.
         if pid <= 0 || pid == std::process::id() as pid_t || running_app.isTerminated() {
             return;
@@ -646,7 +623,7 @@ impl WmController {
         };
         if let Some(property) = prerequisite {
             if let Some(deadline) = launch_deadline.filter(|deadline| *deadline > Instant::now()) {
-                self.defer_app(pid, running_app, info, source, property, deadline);
+                self.defer_app(running_app, info, source, property, deadline);
             }
             return;
         }
@@ -667,13 +644,13 @@ impl WmController {
 
     fn defer_app(
         &mut self,
-        pid: pid_t,
         app: Retained<NSRunningApplication>,
         info: AppInfo,
         source: AppDiscoverySource,
         property: LaunchProperty,
         deadline: Instant,
     ) {
+        let pid = app.pid();
         if let Some(pending) = self.pending.get_mut(&pid)
             && pending.property == property
             && pending.app.isEqual(Some(&app))
