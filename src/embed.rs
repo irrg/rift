@@ -95,6 +95,10 @@ fn spawn_supervised<F: Future<Output = ()> + 'static>(
 /// running app (AppKit already set up). Needs Accessibility permission already
 /// granted: this does not prompt or wait.
 pub fn start(mtm: MainThreadMarker, opts: Options) -> Result<(), String> {
+    // Rift's usual logging when the host's environment asks (RUST_LOG=...).
+    if std::env::var_os("RUST_LOG").is_some() {
+        crate::common::log::init_logging();
+    }
     if !crate::sys::accessibility::ax_is_trusted() {
         // Shows the system prompt; the host retries after the user grants it.
         #[allow(unused_unsafe)]
