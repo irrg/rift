@@ -304,10 +304,14 @@ impl FloatingLayoutSystem {
         count: usize,
     ) -> CGRect {
         let default = Self::default_frame(screen, limits);
+        // A window that's already open keeps its frame: floating means
+        // windows aren't moved or resized. Only one bigger than the screen
+        // is fitted to it; a new one with no frame gets the default.
+        let bound = if live.is_some() { screen } else { default };
         let mut frame = live.unwrap_or(default);
         let size = CGSize::new(
-            frame.size.width.min(default.size.width),
-            frame.size.height.min(default.size.height),
+            frame.size.width.min(bound.size.width),
+            frame.size.height.min(bound.size.height),
         );
         if size != frame.size {
             frame = CGRect::new(
