@@ -322,6 +322,12 @@ impl FloatingLayoutSystem {
                 size,
             );
         }
+        // Kept where it is, but all of it on the screen: a window that opens
+        // hanging off an edge (an app reopening where it was while parked,
+        // pulled back just enough not to count as parked) comes back on,
+        // only as far as it has to.
+        frame.origin.x = frame.origin.x.max(screen.origin.x).min(screen.max().x - frame.size.width);
+        frame.origin.y = frame.origin.y.max(screen.origin.y).min(screen.max().y - frame.size.height);
         if self.spread_on_initialization {
             Self::cascade_frame(frame, screen, index, count)
         } else {
@@ -731,6 +737,23 @@ mod tests {
                 )),
             )
             .into_windows();
+    }
+
+    #[test]
+    fn an_open_window_keeps_its_frame_but_comes_onto_the_screen() {
+        let system = FloatingLayoutSystem::default();
+        let screen = CGRect::new(CGPoint::new(0., 33.), CGSize::new(1728., 1084.));
+        let limits = WindowLayoutConstraints::default();
+        // On the screen: as it is.
+        let placed = CGRect::new(CGPoint::new(300., 200.), CGSize::new(900., 700.));
+        assert_eq!(system.initial_frame(screen, limits, Some(placed), 0, 1), placed);
+        // Off its bottom right corner, mostly unseen: back on, same size.
+        let corner = CGRect::new(CGPoint::new(1690., 1080.), CGSize::new(1728., 1084.));
+        let back = system.initial_frame(screen, limits, Some(corner), 0, 1);
+        assert_eq!(back, CGRect::new(CGPoint::new(0., 33.), CGSize::new(1728., 1084.)));
+        // Half off the left: only as far as it has to.
+        let left = CGRect::new(CGPoint::new(-200., 300.), CGSize::new(600., 400.));
+        assert_eq!(system.initial_frame(screen, limits, Some(left), 0, 1).origin, CGPoint::new(0., 300.));
     }
 
     #[test]
