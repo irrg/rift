@@ -150,6 +150,19 @@ impl<F> ObserverBuilder<F> {
 }
 
 impl Observer {
+    /// Takes the observer's source off the current thread's run loop, where
+    /// [`ObserverBuilder::install`] added it. A thread that outlives the app
+    /// it observes calls this before dropping the observer: the run loop
+    /// otherwise keeps the source, and the AX observer with it.
+    pub fn uninstall(&self) {
+        let run_loop_source = unsafe { self.observer.run_loop_source() };
+        if let Some(run_loop) = CFRunLoop::current() {
+            let mode: &CFRunLoopMode =
+                unsafe { kCFRunLoopCommonModes.expect("kCFRunLoopCommonModes") };
+            run_loop.remove_source(Some(run_loop_source.as_ref()), Some(mode));
+        }
+    }
+
     pub fn add_notification(
         &self,
         elem: &AXUIElement,
