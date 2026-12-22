@@ -1,0 +1,51 @@
+[package]
+name = "rift-sys"
+version = "0.1.0"
+edition = "2024"
+description = "Rift's macOS Accessibility layer: AX elements, observers, running apps and window ids"
+license = "Apache-2.0"
+
+[lib]
+doctest = false
+
+[dependencies]
+block2 = { version = "0.6.2", default-features = false, features = ["alloc"] }
+cgs = { version = "0.5.10" }
+nix = { version = "0.30.1", features = ["process", "user"] }
+objc2 = { version = "0.6.2", default-features = false, features = ["exception"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+	"NSApplication",
+	"NSResponder",
+	"NSRunningApplication",
+	"NSWorkspace",
+	"libc",
+	"objc2-core-foundation",
+]}
+objc2-application-services = { version = "0.3.2", default-features = false, features = [
+	"AXError",
+	"AXUIElement",
+	"AXValue",
+	"HIServices",
+	"libc"
+]}
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = [
+	"block2",
+	"CFArray",
+	"CFData",
+	"CFDate",
+	"CFNumber",
+	"CFRunLoop",
+	"CFString"
+]}
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = [
+	"CGWindow",
+	"libc",
+	"objc2"
+]}
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+	"NSString",
+	"NSURL",
+]}
+serde = { version = "1.0.201", features = ["derive"] }
+static_assertions = "1.1.0"
+tracing = "0.1.40"

@@ -7,18 +7,18 @@ use std::fmt;
 
 use bitflags::bitflags;
 use num_enum::{IntoPrimitive, TryFromPrimitive};
-use objc2_application_services::{AXError, AXUIElement};
 use objc2_core_foundation::{
-    CFArray, CFData, CFDictionary, CFNumber, CFString, CFType, CGPoint, CGRect, CGSize,
+    CFArray, CFDictionary, CFNumber, CFString, CFType, CGPoint, CGRect, CGSize,
 };
-use objc2_core_graphics::{CGError, CGEventSourceStateID, CGImage, CGWindowID};
+use objc2_core_graphics::{CGError, CGEventSourceStateID, CGImage};
 use objc2_foundation::NSArray;
 
 use super::process::ProcessSerialNumber;
 use crate::sys::screen::SpaceId;
 
-#[allow(non_camel_case_types)]
-pub type cid_t = i32;
+pub use rift_sys::skylight::{
+    _AXUIElementCreateWithRemoteToken, _AXUIElementGetWindow, CGSGetWindowBounds, cid_t,
+};
 
 bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -322,9 +322,6 @@ unsafe extern "C" {
         rect: *mut CGRect,
     ) -> bool;
 
-    pub fn _AXUIElementGetWindow(elem: *mut AXUIElement, wid: *mut CGWindowID) -> AXError;
-    pub fn _AXUIElementCreateWithRemoteToken(data: *mut CFData) -> *mut AXUIElement;
-
     pub fn CGEventCreate(source: *mut CFType) -> *mut CFType;
     pub fn CGEventSourceCreate(state: CGEventSourceStateID) -> *mut CFType;
     pub fn CGEventSetIntegerValueField(event: *mut CFType, field: u32, value: i64);
@@ -333,7 +330,6 @@ unsafe extern "C" {
     pub fn CGWarpMouseCursorPosition(point: CGPoint) -> CGError;
     pub fn CGEventSourceSetLocalEventsSuppressionInterval(source: *mut CFType, interval: f64);
 
-    pub fn CGSGetWindowBounds(cid: cid_t, wid: u32, frame: *mut CGRect) -> i32;
     pub fn CGSSetConnectionProperty(
         cid: cid_t,
         target_cid: cid_t,

@@ -2,9 +2,8 @@
 
 use objc2_core_graphics::CGError;
 
-pub mod accessibility;
+pub use rift_sys::{accessibility, axuielement, observer};
 pub mod app;
-pub mod axuielement;
 pub mod carbon;
 #[cfg(feature = "custom-event-loop")]
 mod cocoa;
@@ -21,7 +20,6 @@ pub mod haptics;
 pub mod hotkey;
 pub mod installed_apps;
 pub mod mach;
-pub mod observer;
 pub mod power;
 pub mod process;
 pub mod run_loop;

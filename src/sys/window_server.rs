@@ -9,7 +9,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use cgs::compositor::{G_CONNECTION, main_connection};
 use nix::libc::{RTLD_DEFAULT, dlsym};
 use objc2_app_kit::NSWindowLevel;
-use objc2_application_services::AXError;
 use objc2_core_foundation::{
     CFArray, CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect,
     CGSize, Type, kCFBooleanTrue,
@@ -26,7 +25,6 @@ use crate::actor::app::WindowId;
 #[cfg(test)]
 use crate::common::collections::{HashMap, HashSet};
 use crate::sys::app::pid_t;
-use crate::sys::axuielement::{AXUIElement, Error as AxError};
 use crate::sys::cg_ok;
 #[cfg(not(test))]
 use crate::sys::geometry::CGRectExt;
@@ -52,40 +50,7 @@ pub const WINDOWSERVER_QUIET_US: u64 = 350_000;
 #[cfg_attr(test, allow(dead_code))]
 const EFFECTIVELY_INVISIBLE_WINDOW_ALPHA: f32 = 0.01;
 
-#[derive(PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Clone, Copy, Serialize, Deserialize)]
-pub struct WindowServerId(pub CGWindowID);
-
-impl WindowServerId {
-    #[inline]
-    pub fn new(id: CGWindowID) -> Self { Self(id) }
-
-    #[inline]
-    pub fn as_u32(self) -> u32 { self.0 }
-
-    #[inline]
-    pub fn as_nonzero(self) -> Option<NonZeroU32> { NonZeroU32::new(self.0) }
-}
-
-impl From<WindowServerId> for u32 {
-    #[inline]
-    fn from(id: WindowServerId) -> Self { id.0 }
-}
-
-impl TryFrom<&AXUIElement> for WindowServerId {
-    type Error = AxError;
-
-    fn try_from(element: &AXUIElement) -> Result<Self, Self::Error> {
-        let mut id = 0;
-        let res = unsafe { _AXUIElementGetWindow(element.raw_ptr().as_ptr(), &mut id) };
-        if res != AXError::Success {
-            return Err(AxError::Ax(res));
-        }
-        if id == 0 {
-            return Err(AxError::NotFound);
-        }
-        Ok(Self(id))
-    }
-}
+pub use rift_sys::window_server::WindowServerId;
 
 impl From<WindowId> for WindowServerId {
     fn from(id: WindowId) -> Self { Self(id.idx.into()) }

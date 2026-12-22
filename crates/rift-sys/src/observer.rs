@@ -13,8 +13,8 @@ use objc2_core_foundation::{
     kCFRunLoopCommonModes,
 };
 
-use crate::sys::app::pid_t;
-use crate::sys::axuielement::{AXUIElement, Error as AxError};
+use crate::app::pid_t;
+use crate::axuielement::{AXUIElement, Error as AxError};
 
 /// An observer for accessibility events.
 pub struct Observer {

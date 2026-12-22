@@ -11,10 +11,11 @@ use objc2_core_foundation::{
     CFArray, CFBoolean, CFData, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize, ConcreteType,
 };
 
+use std::num::NonZeroU32;
+
 use super::skylight::CGSGetWindowBounds;
-use crate::actor::app::WindowId;
-use crate::sys::app::pid_t;
-use crate::sys::skylight::_AXUIElementCreateWithRemoteToken;
+use crate::app::pid_t;
+use crate::skylight::_AXUIElementCreateWithRemoteToken;
 
 pub const AX_WINDOW_ROLE: &str = "AXWindow";
 pub const AX_STANDARD_WINDOW_SUBROLE: &str = "AXStandardWindow";
@@ -48,12 +49,12 @@ impl From<AXError> for Error {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct WindowAttributes {
-    pub(crate) frame: CGRect,
-    pub(crate) role: String,
-    pub(crate) subrole: String,
-    pub(crate) minimized: bool,
-    pub(crate) title: String,
+pub struct WindowAttributes {
+    pub frame: CGRect,
+    pub role: String,
+    pub subrole: String,
+    pub minimized: bool,
+    pub title: String,
 }
 
 const WINDOW_ATTRIBUTES: [&str; 5] = ["AXFrame", "AXRole", "AXSubrole", "AXMinimized", "AXTitle"];
@@ -85,19 +86,19 @@ impl AXUIElement {
 
     // TODO: im not sure this works...
     #[inline]
-    pub fn from_window_id(wid: WindowId) -> Self {
+    pub fn from_window_id(pid: pid_t, idx: NonZeroU32) -> Self {
         const BUFSIZE: usize = 0x14;
         const MAGIC: u32 = 0x636f636f;
 
         let mut data = [0u8; BUFSIZE];
 
-        let pid_bytes = (wid.pid as u32).to_ne_bytes();
+        let pid_bytes = (pid as u32).to_ne_bytes();
         data[0x0..0x0 + pid_bytes.len()].copy_from_slice(&pid_bytes);
 
         let magic_bytes = MAGIC.to_ne_bytes();
         data[0x8..0x8 + magic_bytes.len()].copy_from_slice(&magic_bytes);
 
-        let element_id = wid.idx.get() as u64;
+        let element_id = idx.get() as u64;
         let element_bytes = element_id.to_ne_bytes();
         data[0xc..0xc + element_bytes.len()].copy_from_slice(&element_bytes);
 
@@ -201,7 +202,7 @@ impl AXUIElement {
     }
 
     /// One request-local metadata read. Settable state is deliberately separate.
-    pub(crate) fn window_attributes(&self) -> Result<WindowAttributes> {
+    pub fn window_attributes(&self) -> Result<WindowAttributes> {
         window_attributes_with_fallback(self.copy_window_attributes(), || {
             self.window_attributes_individually()
         })
@@ -235,9 +236,9 @@ impl AXUIElement {
         finish_bulk_window_attributes(status, values)
     }
 
-    pub fn fframe(&self, wid: WindowId) -> Result<CGRect> {
+    pub fn fframe(&self, idx: NonZeroU32) -> Result<CGRect> {
         let mut frame = CGRect::default();
-        let result = unsafe { CGSGetWindowBounds(*G_CONNECTION, wid.idx.get(), &mut frame) };
+        let result = unsafe { CGSGetWindowBounds(*G_CONNECTION, idx.get(), &mut frame) };
         if result == 0 {
             Ok(frame)
         } else {

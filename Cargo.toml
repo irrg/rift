@@ -5,7 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [workspace]
-members = [".", "crates/rift-client", "crates/rift-protocol", "crates/rift-config-derive"]
+members = [".", "crates/rift-client", "crates/rift-protocol", "crates/rift-config-derive", "crates/rift-sys"]
 resolver = "3"
 exclude = ["cgs"]
 
@@ -201,6 +201,7 @@ embed_plist = "1.2.2"
 rustc-hash = "2.1.1"
 rift-client = { path = "crates/rift-client" }
 rift-protocol = { path = "crates/rift-protocol" }
+rift-sys = { path = "crates/rift-sys" }
 multitouch = "0.3.4"
 
 [dev-dependencies]
